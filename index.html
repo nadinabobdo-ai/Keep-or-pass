@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keep or Pass - تحدي تحويل النقاط</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --paper-color: #f4ece1;
+            --uae-red: #ef3340;
+            --uae-green: #009739;
+            --uae-black: #000000;
+            --gold-accent: #c5a059;
+            --border-ink: #2c3e50;
+        }
+
+        body {
+            background-color: #e5d9c6;
+            background-image: radial-gradient(#d3c4ad 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Tajawal', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--border-ink);
+            padding-bottom: 100px;
+        }
+
+        .scoreboard {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: var(--paper-color);
+            border-bottom: 4px solid var(--border-ink);
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+        }
+
+        .team-box {
+            text-align: center;
+            padding: 10px 30px;
+            border: 2px solid var(--border-ink);
+            border-radius: 10px;
+            min-width: 200px;
+            transition: 0.3s;
+        }
+
+        .team-box.active-team {
+            border-color: var(--uae-green);
+            box-shadow: 0 0 15px var(--uae-green);
+            background-color: rgba(0, 151, 57, 0.1);
+            transform: scale(1.05);
+        }
+
+        .team-score { font-size: 36px; font-weight: 900; color: var(--uae-red); }
+
+        .game-board {
+            width: 95%;
+            max-width: 900px;
+            margin: 160px auto 40px auto;
+        }
+
+        .card {
+            background-color: var(--paper-color);
+            border: 3px solid var(--border-ink);
+            border-radius: 15px;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            padding: 30px;
+            position: relative;
+            background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+        }
+
+        .card.disabled { opacity: 0.6; pointer-events: none; filter: grayscale(0.5); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed var(--border-ink);
+            padding-bottom: 10px;
+        }
+
+        .mystery-badge {
+            background: var(--border-ink);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            font-weight: 900;
+        }
+
+        .question-text { font-size: 28px; font-weight: 700; margin-bottom: 25px; }
+
+        .controls { display: flex; gap: 15px; }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: 3px solid var(--border-ink);
+            border-radius: 8px;
+            font-weight: 900;
+            cursor: pointer;
+            text-align: center;
+            font-size: 20px;
+            transition: 0.2s;
+        }
+
+        .btn-keep { background: var(--uae-green); color: white; }
+        .btn-pass { background: var(--uae-red); color: white; }
+
+        .reveal-area {
+            display: none;
+            background: white;
+            border: 3px double var(--gold-accent);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .points-reveal { font-size: 40px; font-weight: 900; margin-bottom: 10px; }
+        .pos { color: var(--uae-green); }
+        .neg { color: var(--uae-red); }
+
+        .message-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border: 5px solid var(--border-ink);
+            border-radius: 20px;
+            z-index: 2000;
+            text-align: center;
+            display: none;
+            box-shadow: 0 0 100px rgba(0,0,0,0.5);
+            max-width: 400px;
+            width: 90%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="scoreboard">
+    <div class="team-box" id="team1Box">
+        <div style="font-weight:900;">🦅 فريق الصقور</div>
+        <div class="team-score" id="score1">0</div>
+    </div>
+    <div style="text-align:center;">
+        <div id="turnDisplay" style="background:var(--border-ink); color:white; padding:5px 20px; border-radius:20px; margin-bottom:10px;">دور: فريق الصقور</div>
+        <div style="font-size:12px; color:#666;">الـ PASS يمنح النقاط للخصم! ⚠️</div>
+    </div>
+    <div class="team-box" id="team2Box">
+        <div style="font-weight:900;">✨ فريق النخبة</div>
+        <div class="team-score" id="score2">0</div>
+    </div>
+</div>
+
+<div class="game-board" id="board"></div>
+
+<div class="message-overlay" id="msgBox">
+    <div id="revealIcon" style="font-size: 60px; margin-bottom: 20px;"></div>
+    <h2 id="msgTitle"></h2>
+    <div id="pointsDetail" class="points-reveal"></div>
+    <p id="msgText" style="font-size: 20px; margin-bottom: 20px;"></p>
+    <button class="btn" onclick="closeMsg()" style="background: var(--border-ink); color: white; width: 200px;">فهمت!</button>
+</div>
+
+<script>
+    let scores = [0, 0];
+    let currentTeam = 0;
+
+    const questions = [
+        { q: "اذكري إنجازًا واحدًا يجعل الإمارات دولة فخورة عالميًا.", a: "مسبار الأمل، إكسبو 2020، الطاقة النووية.", p: 10 },
+        { q: "كيف ساعد الاستقرار الأمني في تطور الإمارات؟", a: "جذب الاستثمارات، السياحة، البيئة الآمنة.", p: 15 },
+        { q: "اذكري مثالاً على ريادة الإمارات في الذكاء الاصطناعي.", a: "وزارة الذكاء الاصطناعي وجامعة محمد بن زايد.", p: -10 },
+        { q: "ما معنى “الفخر بالوطن” بالنسبة لكِ في جملة واحدة؟", a: "الشعور بالانتماء والعمل لرفع راية الوطن.", p: 5 },
+        { q: "قيمة أخلاقية يشتهر بها المجتمع الإماراتي.", a: "التسامح، الكرم، واحترام الكبير.", p: 20 },
+        { q: "كيف يساهم الشباب في مئوية الإمارات 2071؟", a: "بالعلم والابتكار وقيادة مشاريع المستقبل.", p: -15 },
+        { q: "ما هي رؤية نحن الإمارات 2031 باختصار؟", a: "تسريع التنمية والمركز الاقتصادي العالمي.", p: 25 },
+        { q: "ما هو دور المرأة الإماراتية في مسيرة النهضة؟", a: "شريك أساسي في القيادة والفضاء والتعليم.", p: 10 },
+        { q: "لماذا تعتبر الإمارات عاصمة عالمية للتسامح؟", a: "لاحتضانها 200 جنسية وقوانين مكافحة التمييز.", p: -5 },
+        { q: "تحدي تاريخي واجهته الإمارات وكيف تم تجاوزه؟", a: "نقص الموارد؛ وتجاوزه برؤية الشيخ زايد.", p: 15 },
+        { q: "ما هي الرسالة التي يوجهها متحف المستقبل للعالم؟", a: "أن المستقبل يُصنع اليوم في الإمارات.", p: 10 },
+        { q: "كيف تدعم الإمارات الاستدامة والبيئة؟", a: "مدينة مصدر، COP28، والطاقة الشمسية.", p: 20 },
+        { q: "ما هو شعار عام الاستدامة في الإمارات؟", a: "اليوم للغد.", p: -20 },
+        { q: "لماذا نهتم بالهوية الوطنية في ظل التطور السريع؟", a: "لأنها الجذور والقيم التي تحفظ تميزنا.", p: 15 },
+        { q: "وجهي كلمة شكر لوطنك الإمارات بمناسبة إنجازاته.", a: "تعبير صادق عن الولاء والامتنان.", p: 30 }
+    ];
+
+    function initBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        questions.forEach((item, index) => {
+            board.innerHTML += `
+                <div class="card" id="card-${index}">
+                    <div class="card-header">
+                        <span>بطاقة رقم #${index + 1}</span>
+                        <div class="mystery-badge">؟؟ نقطة</div>
+                    </div>
+                    <div class="question-text">${item.q}</div>
+                    <div class="controls" id="ctrl-${index}">
+                        <button class="btn btn-keep" onclick="handleDecision(${index}, 'keep')">KEEP (لي ولـ فريقي)</button>
+                        <button class="btn btn-pass" onclick="handleDecision(${index}, 'pass')">PASS (تمرير للخصم)</button>
+                    </div>
+                    <div class="reveal-area" id="reveal-${index}"></div>
+                </div>
+            `;
+        });
+        updateTurnDisplay();
+    }
+
+    function handleDecision(index, decision) {
+        const item = questions[index];
+        const otherTeam = currentTeam === 0 ? 1 : 0;
+        const teamNames = ['فريق الصقور', 'فريق النخبة'];
+
+        document.getElementById(`ctrl-${index}`).style.display = 'none';
+        document.getElementById(`card-${index}`).classList.add('disabled');
+
+        let pointsChange = item.p;
+        let receivingTeamIndex = (decision === 'keep') ? currentTeam : otherTeam;
+        
+        // تحديث النتيجة
+        scores[receivingTeamIndex] += pointsChange;
+
+        // كشف الإجابة في الكارت
+        const revealDiv = document.getElementById(`reveal-${index}`);
+        revealDiv.style.display = 'block';
+        revealDiv.innerHTML = `
+            <div class="points-reveal ${item.p >= 0 ? 'pos' : 'neg'}">${item.p >= 0 ? '+' : ''}${item.p}</div>
+            <p><strong>الإجابة:</strong> ${item.a}</p>
+        `;
+
+        // تجهيز الرسالة المنبثقة
+        const msgBox = document.getElementById('msgBox');
+        const pointsDetail = document.getElementById('pointsDetail');
+        const msgTitle = document.getElementById('msgTitle');
+        const msgText = document.getElementById('msgText');
+        const revealIcon = document.getElementById('revealIcon');
+
+        if (decision === 'keep') {
+            msgTitle.innerText = item.p >= 0 ? "شجاعة موفقة!" : "أوووه.. فخ!";
+            revealIcon.innerText = item.p >= 0 ? "💎" : "💥";
+            msgText.innerText = `قررتِ الاحتفاظ بالكارت، وتم تعديل رصيد ${teamNames[currentTeam]}.`;
+        } else {
+            msgTitle.innerText = item.p < 0 ? "ذكاء خارق!" : "كرم زايد عن اللزوم!";
+            revealIcon.innerText = item.p < 0 ? "🎁" : "😅";
+            msgText.innerText = `قررتِ التمرير، النقاط ذهبت لـ ${teamNames[otherTeam]}.`;
+        }
+
+        pointsDetail.innerText = `${item.p >= 0 ? '+' : ''}${item.p}`;
+        pointsDetail.className = `points-reveal ${item.p >= 0 ? 'pos' : 'neg'}`;
+
+        updateScores();
+        msgBox.style.display = 'block';
+    }
+
+    function closeMsg() {
+        document.getElementById('msgBox').style.display = 'none';
+        currentTeam = currentTeam === 0 ? 1 : 0;
+        updateTurnDisplay();
+    }
+
+    function updateScores() {
+        document.getElementById('score1').innerText = scores[0];
+        document.getElementById('score2').innerText = scores[1];
+    }
+
+    function updateTurnDisplay() {
+        const teamNames = ['فريق الصقور', 'فريق النخبة'];
+        document.getElementById('turnDisplay').innerText = `دور: ${teamNames[currentTeam]}`;
+        document.getElementById('team1Box').classList.toggle('active-team', currentTeam === 0);
+        document.getElementById('team2Box').classList.toggle('active-team', currentTeam === 1);
+    }
+
+    window.onload = initBoard;
+</script>
+
+</body>
+</html>
